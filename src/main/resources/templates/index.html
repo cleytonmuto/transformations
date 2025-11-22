@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGB Image Transformation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        /* Tab Navigation */
+        .tabs {
+            background: white;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 40px;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .tab-button:hover {
+            background: #e8e8e8;
+            color: #667eea;
+        }
+
+        .tab-button.active {
+            background: white;
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 0 0 15px 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: transparent;
+            border-radius: 0;
+            padding: 0;
+            box-shadow: none;
+            transition: none;
+        }
+
+        .card:hover {
+            transform: none;
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .card p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 15px 20px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.3s ease;
+            font-weight: 500;
+        }
+
+        .file-input-label:hover {
+            background: #5568d3;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            color: #333;
+            font-size: 0.9em;
+            display: none;
+        }
+
+        .file-name.show {
+            display: block;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+
+        .info-box li {
+            margin-bottom: 5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Tab Navigation */
+        .tabs {
+            background: white;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 40px;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 120px;
+            padding: 15px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .tab-button:hover {
+            background: #e8e8e8;
+            color: #667eea;
+        }
+
+        .tab-button.active {
+            background: white;
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 0 0 15px 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .tab-button {
+                min-width: 100px;
+                font-size: 0.8em;
+                padding: 12px 15px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 RGB Image Transformation</h1>
+            <p>Decompose, Reconstruct, Invert, XOR, ChaCha20, DFT, and Filter Images</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tabs">
+            <button class="tab-button active" onclick="openTab(event, 'tab1')">1. Decompose</button>
+            <button class="tab-button" onclick="openTab(event, 'tab2')">2. Reconstruct</button>
+            <button class="tab-button" onclick="openTab(event, 'tab3')">3. Invert</button>
+            <button class="tab-button" onclick="openTab(event, 'tab4')">4. XOR Encrypt</button>
+            <button class="tab-button" onclick="openTab(event, 'tab5')">5. XOR Decrypt</button>
+            <button class="tab-button" onclick="openTab(event, 'tab6')">6. ChaCha20 Encrypt</button>
+            <button class="tab-button" onclick="openTab(event, 'tab7')">7. ChaCha20 Decrypt</button>
+            <button class="tab-button" onclick="openTab(event, 'tab8')">8. DFT Decompose</button>
+            <button class="tab-button" onclick="openTab(event, 'tab9')">9. DFT Reconstruct</button>
+            <button class="tab-button" onclick="openTab(event, 'tab10')">10. Apply Filters</button>
+        </div>
+
+        <!-- Tab 1: Decompose -->
+        <div id="tab1" class="tab-content active">
+            <div class="card">
+                <h2>1. Decompose Image</h2>
+                <p>Upload an image (JPG, PNG, BMP, or GIF) to decompose it into separate Red, Green, and Blue channel images.</p>
+                
+                <form id="decomposeForm" action="/decompose" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="imageInput" name="image" accept="image/jpeg,image/png,image/bmp,image/gif" required>
+                            <label for="imageInput" class="file-input-label">Choose Image File</label>
+                        </div>
+                        <div class="file-name" id="imageFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="decomposeBtn">Decompose Image</button>
+                </form>
+
+                <div class="loading" id="decomposeLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Processing image...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>📦 Output</h3>
+                    <ul>
+                        <li>You will receive a ZIP file containing 3 PNG images</li>
+                        <li>Each image represents one RGB channel (Red, Green, Blue)</li>
+                        <li>Channel images are grayscale representations</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Reconstruct -->
+        <div id="tab2" class="tab-content">
+            <div class="card">
+                <h2>2. Reconstruct Image</h2>
+                <p>Upload a ZIP file containing the 3 RGB channel images to reconstruct the original image.</p>
+                
+                <form id="reconstructForm" action="/reconstruct" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="zipInput" name="zipFile" accept=".zip,application/zip" required>
+                            <label for="zipInput" class="file-input-label">Choose ZIP File</label>
+                        </div>
+                        <div class="file-name" id="zipFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="reconstructBtn">Reconstruct Image</button>
+                </form>
+
+                <div class="loading" id="reconstructLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Reconstructing image...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>📋 Requirements</h3>
+                    <ul>
+                        <li>ZIP file must contain exactly 3 PNG images</li>
+                        <li>Image filenames must include: "red", "green", and "blue"</li>
+                        <li>All images must have the same dimensions</li>
+                        <li>You will receive the reconstructed image as PNG</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Invert -->
+        <div id="tab3" class="tab-content">
+            <div class="card">
+                <h2>3. Invert Colors</h2>
+                <p>Upload an image (JPG, PNG, BMP, or GIF) to invert its colors, creating a negative effect.</p>
+                
+                <form id="invertForm" action="/invert" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="invertImageInput" name="image" accept="image/jpeg,image/png,image/bmp,image/gif" required>
+                            <label for="invertImageInput" class="file-input-label">Choose Image File</label>
+                        </div>
+                        <div class="file-name" id="invertImageFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="invertBtn">Invert Colors</button>
+                </form>
+
+                <div class="loading" id="invertLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Inverting colors...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>🎨 Effect</h3>
+                    <ul>
+                        <li>Creates a negative/photo negative effect</li>
+                        <li>Each RGB channel is inverted (255 - value)</li>
+                        <li>Dark areas become light and vice versa</li>
+                        <li>You will receive the inverted image as PNG</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: XOR Encrypt -->
+        <div id="tab4" class="tab-content">
+            <div class="card">
+                <h2>4. XOR Encrypt</h2>
+                <p>Upload an image (JPG, PNG, BMP, or GIF) to generate a random image and XOR it with the original, creating an encrypted version.</p>
+                
+                <form id="xorEncryptForm" action="/xor-encrypt" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="xorEncryptImageInput" name="image" accept="image/jpeg,image/png,image/bmp,image/gif" required>
+                            <label for="xorEncryptImageInput" class="file-input-label">Choose Image File</label>
+                        </div>
+                        <div class="file-name" id="xorEncryptImageFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="xorEncryptBtn">Generate Random & XOR</button>
+                </form>
+
+                <div class="loading" id="xorEncryptLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Generating random image and XORing...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>🔐 Output</h3>
+                    <ul>
+                        <li>You will receive a ZIP file with 2 PNG images</li>
+                        <li>random_image.png - the generated random image</li>
+                        <li>xored_image.png - the XORed (encrypted) image</li>
+                        <li>Keep both images to reconstruct the original</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 5: XOR Decrypt -->
+        <div id="tab5" class="tab-content">
+            <div class="card">
+                <h2>5. XOR Decrypt</h2>
+                <p>Upload a ZIP file containing the random image and XORed image to reconstruct the original image.</p>
+                
+                <form id="xorDecryptForm" action="/xor-decrypt" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="xorDecryptZipInput" name="zipFile" accept=".zip,application/zip" required>
+                            <label for="xorDecryptZipInput" class="file-input-label">Choose ZIP File</label>
+                        </div>
+                        <div class="file-name" id="xorDecryptZipFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="xorDecryptBtn">Reconstruct Original</button>
+                </form>
+
+                <div class="loading" id="xorDecryptLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Reconstructing image...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>📋 Requirements</h3>
+                    <ul>
+                        <li>ZIP file must contain exactly 2 PNG images</li>
+                        <li>One image filename must include "random"</li>
+                        <li>One image filename must include "xor"</li>
+                        <li>Both images must have the same dimensions</li>
+                        <li>XOR operation is reversible: (A XOR B) XOR B = A</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 6: ChaCha20 Encrypt -->
+        <div id="tab6" class="tab-content">
+            <div class="card">
+                <h2>6. ChaCha20 Encrypt</h2>
+                <p>Upload an image (JPG, PNG, BMP, or GIF) to encrypt it using the ChaCha20 stream cipher with a randomly generated key and nonce.</p>
+                
+                <form id="chacha20EncryptForm" action="/chacha20-encrypt" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="chacha20EncryptImageInput" name="image" accept="image/jpeg,image/png,image/bmp,image/gif" required>
+                            <label for="chacha20EncryptImageInput" class="file-input-label">Choose Image File</label>
+                        </div>
+                        <div class="file-name" id="chacha20EncryptImageFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="chacha20EncryptBtn">Encrypt with ChaCha20</button>
+                </form>
+
+                <div class="loading" id="chacha20EncryptLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Encrypting image...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>🔐 Output</h3>
+                    <ul>
+                        <li>You will receive a ZIP file with 3 files</li>
+                        <li>chacha20_encrypted.png - the encrypted image</li>
+                        <li>key.txt - the 256-bit key (Base64 encoded)</li>
+                        <li>nonce.txt - the 96-bit nonce (Base64 encoded)</li>
+                        <li>Keep all files to decrypt the image</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 7: ChaCha20 Decrypt -->
+        <div id="tab7" class="tab-content">
+            <div class="card">
+                <h2>7. ChaCha20 Decrypt</h2>
+                <p>Upload a ZIP file containing the encrypted image, key, and nonce to decrypt and reconstruct the original image.</p>
+                
+                <form id="chacha20DecryptForm" action="/chacha20-decrypt" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="chacha20DecryptZipInput" name="zipFile" accept=".zip,application/zip" required>
+                            <label for="chacha20DecryptZipInput" class="file-input-label">Choose ZIP File</label>
+                        </div>
+                        <div class="file-name" id="chacha20DecryptZipFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="chacha20DecryptBtn">Decrypt Image</button>
+                </form>
+
+                <div class="loading" id="chacha20DecryptLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Decrypting image...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>📋 Requirements</h3>
+                    <ul>
+                        <li>ZIP file must contain exactly 3 files</li>
+                        <li>Encrypted PNG image (filename contains "encrypted")</li>
+                        <li>key.txt - the 256-bit encryption key (Base64)</li>
+                        <li>nonce.txt - the 96-bit nonce (Base64)</li>
+                        <li>ChaCha20 is a secure stream cipher algorithm</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 8: DFT Decompose -->
+        <div id="tab8" class="tab-content">
+            <div class="card">
+                <h2>8. DFT Decompose</h2>
+                <p>Upload an image (JPG, PNG, BMP, or GIF) to decompose it using Discrete Fourier Transform (DFT) into frequency domain representation.</p>
+                
+                <form id="dftDecomposeForm" action="/dft-decompose" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="dftDecomposeImageInput" name="image" accept="image/jpeg,image/png,image/bmp,image/gif" required>
+                            <label for="dftDecomposeImageInput" class="file-input-label">Choose Image File</label>
+                        </div>
+                        <div class="file-name" id="dftDecomposeImageFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="dftDecomposeBtn">Decompose with DFT</button>
+                </form>
+
+                <div class="loading" id="dftDecomposeLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Applying DFT transformation...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>📊 Output</h3>
+                    <ul>
+                        <li>You will receive a ZIP file with 7 files</li>
+                        <li>Magnitude data: red_magnitude.bin, green_magnitude.bin, blue_magnitude.bin</li>
+                        <li>Phase data: red_phase.bin, green_phase.bin, blue_phase.bin</li>
+                        <li>dimensions.txt - original image dimensions</li>
+                        <li>Data stored as binary double arrays for full precision</li>
+                        <li>DFT converts spatial domain to frequency domain</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 9: DFT Reconstruct -->
+        <div id="tab9" class="tab-content">
+            <div class="card">
+                <h2>9. DFT Reconstruct</h2>
+                <p>Upload a ZIP file containing the DFT decomposition (magnitude and phase images) to reconstruct the original image using Inverse DFT.</p>
+                
+                <form id="dftReconstructForm" action="/dft-reconstruct" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="dftReconstructZipInput" name="zipFile" accept=".zip,application/zip" required>
+                            <label for="dftReconstructZipInput" class="file-input-label">Choose ZIP File</label>
+                        </div>
+                        <div class="file-name" id="dftReconstructZipFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="dftReconstructBtn">Reconstruct from DFT</button>
+                </form>
+
+                <div class="loading" id="dftReconstructLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Reconstructing image...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>📋 Requirements</h3>
+                    <ul>
+                        <li>ZIP file must contain 7 files</li>
+                        <li>3 magnitude binary files (red, green, blue) - .bin format</li>
+                        <li>3 phase binary files (red, green, blue) - .bin format</li>
+                        <li>dimensions.txt file with width,height</li>
+                        <li>Binary files store double precision values for accuracy</li>
+                        <li>Inverse DFT reconstructs the original image</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 10: Apply Filters -->
+        <div id="tab10" class="tab-content">
+            <div class="card">
+                <h2>10. Apply Filters</h2>
+                <p>Upload an image (JPG, PNG, BMP, or GIF) to apply five different image filters and receive all filtered versions in a ZIP file.</p>
+                
+                <form id="applyFiltersForm" action="/apply-filters" method="post" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <div class="file-input-wrapper">
+                            <input type="file" id="applyFiltersImageInput" name="image" accept="image/jpeg,image/png,image/bmp,image/gif" required>
+                            <label for="applyFiltersImageInput" class="file-input-label">Choose Image File</label>
+                        </div>
+                        <div class="file-name" id="applyFiltersImageFileName"></div>
+                    </div>
+                    <button type="submit" class="btn" id="applyFiltersBtn">Apply Filters</button>
+                </form>
+
+                <div class="loading" id="applyFiltersLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px; color: #667eea;">Applying filters...</p>
+                </div>
+
+                <div class="info-box">
+                    <h3>🎨 Output Filters</h3>
+                    <ul>
+                        <li><strong>Blur Filter:</strong> Gaussian blur for smoothing</li>
+                        <li><strong>Edge Detection:</strong> Sobel operator for edge detection</li>
+                        <li><strong>Sharp Filter:</strong> Unsharp mask for sharpening</li>
+                        <li><strong>Low-Pass Filter:</strong> Box blur to remove high frequencies</li>
+                        <li><strong>High-Pass Filter:</strong> Edge enhancement by removing low frequencies</li>
+                        <li>You will receive a ZIP file with 5 filtered PNG images</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching function
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            
+            // Hide all tab content
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].classList.remove("active");
+            }
+            
+            // Remove active class from all tab buttons
+            tablinks = document.getElementsByClassName("tab-button");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].classList.remove("active");
+            }
+            
+            // Show the selected tab content and mark button as active
+            document.getElementById(tabName).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        // Handle file input display
+        // Handle file input display
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('imageFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('zipInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('zipFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('invertImageInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('invertImageFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('xorEncryptImageInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('xorEncryptImageFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('xorDecryptZipInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('xorDecryptZipFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('chacha20EncryptImageInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('chacha20EncryptImageFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('chacha20DecryptZipInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('chacha20DecryptZipFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('dftDecomposeImageInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('dftDecomposeImageFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('dftReconstructZipInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('dftReconstructZipFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        document.getElementById('applyFiltersImageInput').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const fileNameDiv = document.getElementById('applyFiltersImageFileName');
+            if (fileName) {
+                fileNameDiv.textContent = 'Selected: ' + fileName;
+                fileNameDiv.classList.add('show');
+            } else {
+                fileNameDiv.classList.remove('show');
+            }
+        });
+
+        // Handle form submissions
+        document.getElementById('decomposeForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('decomposeBtn');
+            const loading = document.getElementById('decomposeLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/decompose', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to decompose image');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'rgb_channels.zip';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('reconstructForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('reconstructBtn');
+            const loading = document.getElementById('reconstructLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/reconstruct', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to reconstruct image');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'reconstructed_image.png';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('invertForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('invertBtn');
+            const loading = document.getElementById('invertLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/invert', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to invert image colors');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'inverted_image.png';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('xorEncryptForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('xorEncryptBtn');
+            const loading = document.getElementById('xorEncryptLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/xor-encrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to generate random and XOR images');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'xor_encrypted.zip';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('xorDecryptForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('xorDecryptBtn');
+            const loading = document.getElementById('xorDecryptLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/xor-decrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to reconstruct image from XOR');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'reconstructed_from_xor.png';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('chacha20EncryptForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('chacha20EncryptBtn');
+            const loading = document.getElementById('chacha20EncryptLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/chacha20-encrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to encrypt image with ChaCha20');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'chacha20_encrypted.zip';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('chacha20DecryptForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('chacha20DecryptBtn');
+            const loading = document.getElementById('chacha20DecryptLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/chacha20-decrypt', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to decrypt image with ChaCha20');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'chacha20_decrypted.png';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('dftDecomposeForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('dftDecomposeBtn');
+            const loading = document.getElementById('dftDecomposeLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/dft-decompose', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to decompose image with DFT');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'dft_decomposition.zip';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('dftReconstructForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('dftReconstructBtn');
+            const loading = document.getElementById('dftReconstructLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/dft-reconstruct', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to reconstruct image from DFT');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'dft_reconstructed.png';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+
+        document.getElementById('applyFiltersForm').addEventListener('submit', function(e) {
+            const btn = document.getElementById('applyFiltersBtn');
+            const loading = document.getElementById('applyFiltersLoading');
+            btn.disabled = true;
+            loading.classList.add('show');
+            
+            // Submit form via fetch to handle file download
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            fetch('/apply-filters', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to apply filters to image');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'filtered_images.zip';
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loading.classList.remove('show');
+            });
+        });
+    </script>
+</body>
+</html>
+
